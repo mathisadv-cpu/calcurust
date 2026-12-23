@@ -1,0 +1,81 @@
+<div align="center">
+
+<img src="docs/icon.png" width="112" alt="Icône de Calcurust">
+
+# Calcurust
+
+**Une calculatrice native et rapide pour remplacer celle de Windows, écrite en Rust.**
+
+[![Build](https://github.com/mathisadv-cpu/calcurust/actions/workflows/build.yml/badge.svg)](https://github.com/mathisadv-cpu/calcurust/actions/workflows/build.yml)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-b43e18)](LICENSE)
+
+[Télécharger la dernière version](https://github.com/mathisadv-cpu/calcurust/releases/latest)
+
+<img src="docs/standard.png" width="24%" alt="Mode Standard"> <img src="docs/scientifique.png" width="24%" alt="Mode Scientifique"> <img src="docs/programmeur.png" width="24%" alt="Mode Programmeur"> <img src="docs/convertisseur.png" width="24%" alt="Convertisseur">
+
+</div>
+
+## Fonctionnalités
+
+- **Standard** : opérations, pourcentages, « = » répété, comme la calculatrice de Windows.
+- **Scientifique** : priorité des opérateurs, parenthèses, trigonométrie (degrés, radians, grades), fonctions hyperboliques, logarithmes, puissances et factorielles.
+- **Programmeur** : hexadécimal, décimal, octal et binaire, de 8 à 64 bits, opérations logiques, décalages, rotations et bascule bit à bit.
+- **Dates** : écart entre deux dates, ajout ou retrait d'une durée.
+- **Convertisseur** : 12 catégories, de la longueur aux données.
+- **Calculs précis** : 256 bits en interne et jusqu'à 32 chiffres affichés, donc `0,3 − 0,1 − 0,2` donne exactement `0`.
+- **Historique et mémoire**, affichés à côté du clavier quand la fenêtre est large.
+- **Thèmes clair et sombre**, qui suivent Windows, et mode « toujours au premier plan ».
+- **Mises à jour automatiques**, désactivables dans le menu.
+
+<div align="center">
+<img src="docs/historique.png" width="70%" alt="Fenêtre large en thème clair, avec l'historique">
+</div>
+
+## Installation
+
+**Sans installation** : téléchargez `calcurust.exe` depuis la [dernière version](https://github.com/mathisadv-cpu/calcurust/releases/latest) et lancez-le. C'est un fichier unique, sans dépendance.
+
+**À la place de la calculatrice de Windows** : téléchargez aussi `install.ps1` dans le même dossier, puis lancez :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Le script installe Calcurust pour votre compte, sans droits administrateur, l'ajoute au menu Démarrer et lui associe la touche Calculatrice du clavier. L'option `-Uninstall` annule tout. La calculatrice de Windows n'est pas supprimée.
+
+> L'exécutable n'est pas signé : Windows SmartScreen peut afficher un avertissement au premier lancement.
+
+## Raccourcis clavier
+
+| Touche | Action |
+| --- | --- |
+| `0`–`9` `+` `-` `*` `/` `,` `(` `)` | Saisie |
+| `Entrée` ou `=` | Résultat |
+| `Échap` / `Suppr` | Tout effacer / effacer l'entrée |
+| `F9` | Changer de signe |
+| `Alt`+`1` à `4` | Standard, Scientifique, Programmeur, Dates |
+| `Ctrl`+`C` / `Ctrl`+`V` | Copier le résultat / coller un nombre ou un calcul |
+| `Ctrl`+`H` | Historique |
+| `Ctrl`+`M` / `R` / `P` / `Q` / `L` | Mémoire : stocker, rappeler, ajouter, soustraire, effacer |
+| `s` `o` `t` `l` `n` `p` `!` `^` | sin, cos, tan, log, ln, π, factorielle, puissance (mode Scientifique) |
+
+## Mises à jour
+
+Au démarrage, Calcurust demande à GitHub s'il existe une version plus récente. Si oui, il la télécharge, vérifie son empreinte SHA-256, puis propose de redémarrer. C'est la seule connexion réseau de l'application, et aucune donnée personnelle n'est envoyée.
+
+## Compiler
+
+Il faut [Rust](https://rustup.rs) et les outils de compilation C++ de Visual Studio.
+
+```powershell
+cargo test
+cargo build --release
+```
+
+L'exécutable est créé dans `target\release\calcurust.exe`.
+
+Pour publier une version : modifiez `version` dans `Cargo.toml`, relancez `cargo build` pour mettre à jour `Cargo.lock`, validez, puis poussez le tag correspondant (`v1.2.3`). GitHub Actions compile et publie l'exécutable.
+
+## Licence
+
+[MIT](LICENSE)
