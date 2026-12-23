@@ -33,17 +33,11 @@
 
 ## Installation
 
-**Sans installation** : téléchargez `calcurust.exe` depuis la [dernière version](https://github.com/mathisadv-cpu/calcurust/releases/latest) et lancez-le. C'est un fichier unique, sans dépendance.
+**Avec l'installateur (recommandé)** : téléchargez [`calcurust-setup.exe`](https://github.com/mathisadv-cpu/calcurust/releases/latest/download/calcurust-setup.exe) et suivez les étapes. Il ne demande pas de droits administrateur, ajoute Calcurust au menu Démarrer et peut lui associer la touche Calculatrice du clavier. La désinstallation se fait depuis les Paramètres de Windows, et la calculatrice de Windows n'est jamais supprimée.
 
-**À la place de la calculatrice de Windows** : téléchargez aussi `install.ps1` dans le même dossier, puis lancez :
+**Version portable** : téléchargez [`calcurust.exe`](https://github.com/mathisadv-cpu/calcurust/releases/latest/download/calcurust.exe) et lancez-le. C'est un fichier unique, sans dépendance.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1
-```
-
-Le script installe Calcurust pour votre compte, sans droits administrateur, l'ajoute au menu Démarrer et lui associe la touche Calculatrice du clavier. L'option `-Uninstall` annule tout. La calculatrice de Windows n'est pas supprimée.
-
-> L'exécutable n'est pas signé : Windows SmartScreen peut afficher un avertissement au premier lancement.
+> Les fichiers ne sont pas signés : Windows SmartScreen peut afficher un avertissement au premier lancement.
 
 ## Raccourcis clavier
 
@@ -72,9 +66,13 @@ cargo test
 cargo build --release
 ```
 
-L'exécutable est créé dans `target\release\calcurust.exe`.
+L'exécutable est créé dans `target\release\calcurust.exe`. Pour l'installateur, il faut aussi [Inno Setup 6](https://jrsoftware.org/isinfo.php) :
 
-Pour publier une version : modifiez `version` dans `Cargo.toml`, relancez `cargo build` pour mettre à jour `Cargo.lock`, validez, puis poussez le tag correspondant (`v1.2.3`). GitHub Actions compile et publie l'exécutable.
+```powershell
+ISCC /DAppVersion=1.1.0 installer\calcurust.iss
+```
+
+Pour publier une version : modifiez `version` dans `Cargo.toml`, relancez `cargo build` pour mettre à jour `Cargo.lock`, validez, puis poussez le tag correspondant (`v1.2.3`). GitHub Actions compile et publie l'exécutable et l'installateur.
 
 ## Licence
 
