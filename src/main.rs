@@ -20,6 +20,9 @@ fn main() -> eframe::Result {
             .with_icon(icon)
             .with_inner_size([360.0, 600.0])
             .with_min_inner_size([320.0, 480.0]),
+        // Attendre l'écran à chaque image bloquait la fenêtre et retardait clics et frappes.
+        // Windows compose déjà les fenêtres sans déchirure.
+        glow_options: eframe::egui_glow::GlowConfiguration { vsync: false, ..Default::default() },
         ..Default::default()
     };
     eframe::run_native("Calcurust", options, Box::new(|cc| Ok(Box::new(app::App::new(cc)))))

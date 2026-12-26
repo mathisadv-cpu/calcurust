@@ -7,10 +7,14 @@ use crate::real::{Angle, Real, Trig, int};
 use crate::theme::{self, Key, Kind, cell, icon, palette};
 use crate::update::{State, Updater};
 use chrono::{Datelike, Local, NaiveDate};
+use std::time::{Duration, Instant};
 use eframe::egui::{
     self, Align2, CentralPanel, ComboBox, DragValue, Event, FontId, Frame, Margin, Modifiers, Rect, ScrollArea,
     Sense, ThemePreference, Ui, UiBuilder, ViewportCommand, WindowLevel, pos2, vec2,
 };
+
+/// Écart minimal entre deux images quand seule la souris bouge (250 images/s).
+const MOVE_INTERVAL: Duration = Duration::from_millis(4);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Mode {
@@ -125,12 +129,22 @@ pub struct App {
     date_shift: bool,
     date_add: bool,
     date_delta: (u32, u32, u32),
+    last_frame: Instant,
+    /// Une action a eu lieu depuis le début du dessin.
+    changed: bool,
 }
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        theme::setup(&cc.egui_ctx);
-        let get = |k: &str| cc.storage.and_then(|s| s.get_string(k));
+        let app = Self::build(&cc.egui_ctx, |k| cc.storage.and_then(|s| s.get_string(k)));
+        if app.auto_update && !cfg!(debug_assertions) {
+            app.check_updates(&cc.egui_ctx);
+        }
+        app
+    }
+
+    fn build(ctx: &egui::Context, get: impl Fn(&str) -> Option<String>) -> Self {
+        theme::setup(ctx);
         let mode = get("mode")
             .and_then(|n| Mode::all().find(|m| m.name() == n))
             .unwrap_or(Mode::Standard);
@@ -139,7 +153,7 @@ impl App {
             Some("dark") => ThemePreference::Dark,
             _ => ThemePreference::System,
         };
-        cc.egui_ctx.set_theme(theme);
+        ctx.set_theme(theme);
         let today = Local::now().date_naive();
         let mut app = Self {
             mode,
@@ -163,11 +177,10 @@ impl App {
             date_shift: false,
             date_add: true,
             date_delta: (0, 0, 0),
+            last_frame: Instant::now(),
+            changed: false,
         };
         app.set_mode(mode);
-        if app.auto_update && !cfg!(debug_assertions) {
-            app.check_updates(&cc.egui_ctx);
-        }
         app
     }
 
@@ -195,6 +208,7 @@ impl App {
     // --- Actions ---
 
     fn act(&mut self, a: Act) {
+        self.changed = true;
         match self.mode {
             Mode::Programmer => self.act_int(a),
             Mode::Convert(_) => self.act_convert(a),
@@ -985,8 +999,8 @@ impl App {
     }
 }
 
-impl eframe::App for App {
-    fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
+impl App {
+    fn draw(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         self.keyboard(&ctx);
         let p = palette(&ctx);
@@ -1002,12 +1016,33 @@ impl eframe::App for App {
                 self.menu(&mut ui.new_child(UiBuilder::new().max_rect(r.shrink(8.0))));
                 return;
             }
+            self.changed = false;
             match self.mode {
                 Mode::Dates => self.dates(&mut ui.new_child(UiBuilder::new().max_rect(r.shrink(12.0)))),
                 Mode::Convert(i) => self.converter(ui, r, i),
                 _ => self.calculator(ui, r),
             }
+            if self.changed {
+                // Le résultat est dessiné avant les touches : on refait l'image tout de
+                // suite pour que le clic soit visible sans attendre la suivante.
+                ctx.request_discard("touche cliquée");
+            }
         });
+    }
+}
+
+impl eframe::App for App {
+    /// Sans synchronisation verticale, une souris rapide demanderait jusqu'à 1000 images
+    /// par seconde : on espace ces images-là, jamais celles d'un clic ou d'une frappe.
+    fn raw_input_hook(&mut self, _: &egui::Context, input: &mut egui::RawInput) {
+        if input.events.iter().all(|e| matches!(e, Event::PointerMoved(_) | Event::MouseMoved(_))) {
+            std::thread::sleep(MOVE_INTERVAL.saturating_sub(self.last_frame.elapsed()));
+        }
+        self.last_frame = Instant::now();
+    }
+
+    fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
+        self.draw(ui);
     }
 
     fn save(&mut self, s: &mut dyn eframe::Storage) {
@@ -1162,11 +1197,11 @@ fn draw_display(ui: &mut Ui, r: Rect, expr: &str, value: &str, error: bool) {
 
 fn side_list<A: Arith>(ui: &mut Ui, e: &mut Engine<A>, tab: SideTab) {
     let p = palette(ui.ctx());
-    let items: Vec<(String, A::V)> = match tab {
-        SideTab::History => e.history.iter().map(|h| (h.expr.clone(), h.value.clone())).collect(),
-        SideTab::Memory => e.memory.iter().map(|v| (String::new(), v.clone())).collect(),
+    let count = match tab {
+        SideTab::History => e.history.len(),
+        SideTab::Memory => e.memory.len(),
     };
-    if items.is_empty() {
+    if count == 0 {
         ui.add_space(12.0);
         ui.colored_label(p.dim, match tab {
             SideTab::History => "Aucun calcul pour l'instant.",
@@ -1183,14 +1218,20 @@ fn side_list<A: Arith>(ui: &mut Ui, e: &mut Engine<A>, tab: SideTab) {
         }
         return;
     }
-    ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-        for (i, (expr, v)) in items.into_iter().enumerate().rev() {
-            let height = if expr.is_empty() { 40.0 } else { 58.0 };
+    let height = if tab == SideTab::History { 58.0 } else { 40.0 };
+    // Seules les lignes visibles sont mises en forme et dessinées.
+    ScrollArea::vertical().auto_shrink(false).show_rows(ui, height, count, |ui, rows| {
+        for i in rows.map(|row| count - 1 - row) {
+            let (expr, v) = match tab {
+                SideTab::History => (e.history[i].expr.clone(), e.history[i].value.clone()),
+                SideTab::Memory => (String::new(), e.memory[i].clone()),
+            };
             let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
             let text = e.arith.format(&v);
             let name = format!("{expr} {text}");
             if ui.push_id(i, |ui| Key::new("", &name, Kind::Flat, 14.0).show(ui, r)).inner {
                 e.set_value(v, None);
+                ui.ctx().request_discard("valeur rappelée");
             }
             let clip = r.shrink2(vec2(10.0, 4.0));
             let font = fit(ui, &text, 20.0, clip.width());
@@ -1243,5 +1284,122 @@ impl Split for Rect {
         let (a, b) = self.split_left_right_at_x(self.right() - w);
         *self = a;
         b
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::egui::{Modifiers, OutputCommand, PointerButton, Pos2, RawInput, Shape};
+
+    struct Screen {
+        ctx: egui::Context,
+        app: App,
+        time: f64,
+    }
+
+    fn texts(shape: &Shape, out: &mut Vec<(String, Pos2)>) {
+        match shape {
+            Shape::Text(t) => out.push((t.galley.text().into(), t.visual_bounding_rect().center())),
+            Shape::Vec(v) => v.iter().for_each(|s| texts(s, out)),
+            _ => {}
+        }
+    }
+
+    impl Screen {
+        fn new(mode: Mode) -> Self {
+            let ctx = egui::Context::default();
+            let app = App::build(&ctx, |k| (k == "mode").then(|| mode.name().into()));
+            let mut s = Self { ctx, app, time: 0.0 };
+            s.frame(vec![]);
+            s
+        }
+
+        /// Dessine une image ; renvoie les textes affichés et ce qui a été copié.
+        fn frame(&mut self, events: Vec<Event>) -> (Vec<(String, Pos2)>, Option<String>) {
+            self.time += 0.1;
+            let input = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(360.0, 600.0))),
+                time: Some(self.time),
+                events,
+                ..Default::default()
+            };
+            let app = &mut self.app;
+            let mut out = self.ctx.run_ui(input, |ui| app.draw(ui));
+            let mut found = Vec::new();
+            out.shapes.iter().for_each(|s| texts(&s.shape, &mut found));
+            out.textures_delta.clear();
+            let copied = out.platform_output.commands.into_iter().find_map(|c| match c {
+                OutputCommand::CopyText(t) => Some(t),
+                _ => None,
+            });
+            (found, copied)
+        }
+
+        /// Clique sur un texte ; renvoie l'image du relâchement, sans en attendre une autre.
+        fn click(&mut self, label: &str) -> (Vec<(String, Pos2)>, Option<String>) {
+            let (found, _) = self.frame(vec![]);
+            let pos = found.iter().rfind(|(t, _)| t == label).unwrap_or_else(|| panic!("{label} : {found:?}")).1;
+            let button = |pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            };
+            self.frame(vec![Event::PointerMoved(pos), button(true)]);
+            self.frame(vec![button(false)])
+        }
+    }
+
+    fn shows(found: &[(String, Pos2)], text: &str) -> bool {
+        found.iter().any(|(t, _)| t == text)
+    }
+
+    #[test]
+    fn click_is_visible_in_the_same_frame() {
+        let mut s = Screen::new(Mode::Standard);
+        for (key, display) in [("8", "8"), ("7", "87"), ("×", "87"), ("2", "2"), ("=", "174")] {
+            assert!(shows(&s.click(key).0, display), "{key}");
+        }
+        assert_eq!(s.app.real.display(), "174");
+        assert_eq!(s.click("174").1.as_deref(), Some("174"));
+    }
+
+    #[test]
+    fn typed_keys_are_handled_once() {
+        let mut s = Screen::new(Mode::Standard);
+        let (found, _) = s.frame("12+3".chars().map(|c| Event::Text(c.into())).collect());
+        assert!(shows(&found, "12 +") && shows(&found, "3"));
+    }
+
+    #[test]
+    fn long_history_draws_only_visible_rows() {
+        let mut s = Screen::new(Mode::Standard);
+        for i in 0..200 {
+            s.frame(format!("{i}+1000=").chars().map(|c| Event::Text(c.into())).collect());
+        }
+        s.app.side_open = true;
+        s.frame(vec![]);
+        let (found, _) = s.frame(vec![]);
+        assert!(shows(&found, "199 + 1\u{a0}000 ="));
+        assert!(found.iter().filter(|(t, _)| t.ends_with('=')).count() < 20);
+        assert!(shows(&s.click("198 + 1\u{a0}000 =").0, "1\u{a0}198"));
+        assert_eq!(s.app.real.display(), "1\u{a0}198");
+    }
+
+    #[test]
+    fn every_mode_draws() {
+        for mode in Mode::all() {
+            let mut s = Screen::new(mode);
+            assert!(shows(&s.frame(vec![]).0, mode.name()));
+            s.app.menu_open = true;
+            assert!(shows(&s.frame(vec![]).0, "Menu"));
+        }
+        let mut s = Screen::new(Mode::Scientific);
+        s.click("5");
+        assert!(shows(&s.click("n!").0, "120"));
+        let mut s = Screen::new(Mode::Programmer);
+        s.click("7");
+        assert!(shows(&s.click("NOT").0, "-8"));
     }
 }
