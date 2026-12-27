@@ -6,15 +6,12 @@ use crate::programmer::{Base, Int};
 use crate::real::{Angle, Real, Trig, int};
 use crate::theme::{self, Key, Kind, cell, icon, palette};
 use crate::update::{State, Updater};
+use crate::window::Settings;
 use chrono::{Datelike, Local, NaiveDate};
-use std::time::{Duration, Instant};
-use eframe::egui::{
+use egui::{
     self, Align2, CentralPanel, ComboBox, DragValue, Event, FontId, Frame, Margin, Modifiers, Rect, ScrollArea,
     Sense, ThemePreference, Ui, UiBuilder, ViewportCommand, WindowLevel, pos2, vec2,
 };
-
-/// Écart minimal entre deux images quand seule la souris bouge (250 images/s).
-const MOVE_INTERVAL: Duration = Duration::from_millis(4);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Mode {
@@ -129,16 +126,15 @@ pub struct App {
     date_shift: bool,
     date_add: bool,
     date_delta: (u32, u32, u32),
-    last_frame: Instant,
     /// Une action a eu lieu depuis le début du dessin.
     changed: bool,
 }
 
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let app = Self::build(&cc.egui_ctx, |k| cc.storage.and_then(|s| s.get_string(k)));
+    pub fn new(ctx: &egui::Context, get: impl Fn(&str) -> Option<String>) -> Self {
+        let app = Self::build(ctx, get);
         if app.auto_update && !cfg!(debug_assertions) {
-            app.check_updates(&cc.egui_ctx);
+            app.check_updates(ctx);
         }
         app
     }
@@ -177,7 +173,6 @@ impl App {
             date_shift: false,
             date_add: true,
             date_delta: (0, 0, 0),
-            last_frame: Instant::now(),
             changed: false,
         };
         app.set_mode(mode);
@@ -1000,7 +995,18 @@ impl App {
 }
 
 impl App {
-    fn draw(&mut self, ui: &mut Ui) {
+    pub fn settings(&self) -> Settings {
+        let theme = match self.theme {
+            ThemePreference::Light => "light",
+            ThemePreference::Dark => "dark",
+            ThemePreference::System => "system",
+        };
+        [("mode", self.mode.name()), ("theme", theme), ("auto_update", if self.auto_update { "true" } else { "false" })]
+            .map(|(k, v)| (k.into(), v.into()))
+            .into()
+    }
+
+    pub fn draw(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         self.keyboard(&ctx);
         let p = palette(&ctx);
@@ -1028,36 +1034,6 @@ impl App {
                 ctx.request_discard("touche cliquée");
             }
         });
-    }
-}
-
-impl eframe::App for App {
-    /// Sans synchronisation verticale, une souris rapide demanderait jusqu'à 1000 images
-    /// par seconde : on espace ces images-là, jamais celles d'un clic ou d'une frappe.
-    fn raw_input_hook(&mut self, _: &egui::Context, input: &mut egui::RawInput) {
-        if input.events.iter().all(|e| matches!(e, Event::PointerMoved(_) | Event::MouseMoved(_))) {
-            std::thread::sleep(MOVE_INTERVAL.saturating_sub(self.last_frame.elapsed()));
-        }
-        self.last_frame = Instant::now();
-    }
-
-    fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
-        self.draw(ui);
-    }
-
-    fn save(&mut self, s: &mut dyn eframe::Storage) {
-        s.set_string("mode", self.mode.name().into());
-        let theme = match self.theme {
-            ThemePreference::Light => "light",
-            ThemePreference::Dark => "dark",
-            ThemePreference::System => "system",
-        };
-        s.set_string("theme", theme.into());
-        s.set_string("auto_update", self.auto_update.to_string());
-    }
-
-    fn persist_egui_memory(&self) -> bool {
-        false
     }
 }
 
@@ -1290,7 +1266,7 @@ impl Split for Rect {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::{Modifiers, OutputCommand, PointerButton, Pos2, RawInput, Shape};
+    use egui::{Modifiers, OutputCommand, PointerButton, Pos2, RawInput, Shape};
 
     struct Screen {
         ctx: egui::Context,

@@ -25,6 +25,7 @@
 - **Calculs précis** : 256 bits en interne et jusqu'à 32 chiffres affichés, donc `0,3 − 0,1 − 0,2` donne exactement `0`.
 - **Historique et mémoire**, affichés à côté du clavier quand la fenêtre est large.
 - **Thèmes clair et sombre**, qui suivent Windows, et mode « toujours au premier plan ».
+- **Léger** : environ 5 Mo de mémoire à la taille par défaut, contre une trentaine pour la calculatrice de Windows 11 (colonne « Mémoire » du Gestionnaire des tâches, mesuré sur un PC).
 - **Mises à jour automatiques**, désactivables dans le menu.
 
 <div align="center">

@@ -1,6 +1,6 @@
 //! Couleurs, polices et touche de clavier dessinée sur mesure.
 
-use eframe::egui::{
+use egui::{
     self, Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Rect, Sense,
     Stroke, StrokeKind, Theme, Ui, WidgetInfo, Role,
 };
@@ -52,21 +52,31 @@ pub fn palette(ctx: &egui::Context) -> Palette {
     if ctx.theme() == Theme::Dark { DARK } else { LIGHT }
 }
 
+/// Partage la police déjà présente dans Windows au lieu d'en faire une copie privée.
+fn map_file(path: &str) -> Option<&'static [u8]> {
+    let file = std::fs::File::open(path).ok()?;
+    // SAFETY: les polices système ne sont pas modifiées pendant l'exécution (Windows
+    // refuse d'écrire dans un fichier projeté), et la projection n'est jamais libérée.
+    let map = unsafe { memmap2::Mmap::map(&file) }.ok()?;
+    Some(Box::leak(Box::new(map)))
+}
+
 pub fn setup(ctx: &egui::Context) {
-    let mut fonts = FontDefinitions::default();
+    let mut fonts = FontDefinitions::empty();
     let dir = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".into()) + "\\Fonts\\";
     let mut names = Vec::new();
-    for files in [&["segoeui.ttf"][..], &["SegoeIcons.ttf", "segmdl2.ttf"], &["seguisym.ttf"]] {
+    for files in [&["segoeui.ttf", "arial.ttf"][..], &["SegoeIcons.ttf", "segmdl2.ttf"], &["seguisym.ttf"]] {
         for f in files {
-            if let Ok(data) = std::fs::read(format!("{dir}{f}")) {
-                fonts.font_data.insert((*f).into(), Arc::new(FontData::from_owned(data)));
+            if let Some(data) = map_file(&format!("{dir}{f}")) {
+                fonts.font_data.insert((*f).into(), Arc::new(FontData::from_static(data)));
                 names.push(f.to_string());
                 break;
             }
         }
     }
-    let family = fonts.families.get_mut(&FontFamily::Proportional).unwrap();
-    family.splice(0..0, names);
+    for family in [FontFamily::Proportional, FontFamily::Monospace] {
+        fonts.families.insert(family, names.clone());
+    }
     ctx.set_fonts(fonts);
 
     for (theme, p) in [(Theme::Dark, DARK), (Theme::Light, LIGHT)] {

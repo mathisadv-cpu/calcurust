@@ -39,7 +39,6 @@ fn main() {
     let icon = imageops::resize(&draw(), 256, 256, imageops::FilterType::Lanczos3);
     icon.save_with_format(out.join("icon.ico"), ImageFormat::Ico).unwrap();
     icon.save_with_format(out.join("icon.png"), ImageFormat::Png).unwrap();
-    std::fs::write(out.join("icon.rgba"), icon.as_raw()).unwrap();
 
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let mut res = winresource::WindowsResource::new();
