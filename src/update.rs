@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
-pub const REPO: &str = "mathisadv-cpu/calcurust";
-const ASSET: &str = "calcurust.exe";
+pub const REPO: &str = "mathisadv-cpu/rustcalc";
+const ASSET: &str = "rustcalc.exe";
 const MAX_SIZE: u64 = 100 * 1024 * 1024;
 
 #[derive(Clone, PartialEq, Debug)]
@@ -93,7 +93,7 @@ fn get(url: &str) -> Result<Vec<u8>, String> {
         .into();
     agent
         .get(url)
-        .header("User-Agent", "calcurust")
+        .header("User-Agent", "rustcalc")
         .call()
         .and_then(|mut r| r.body_mut().with_config().limit(MAX_SIZE).read_to_vec())
         .map_err(|e| match e {
@@ -181,9 +181,9 @@ mod tests {
     }
 
     fn fake_exe(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("calcurust-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rustcalc-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let exe = dir.join("calcurust.exe");
+        let exe = dir.join("rustcalc.exe");
         std::fs::write(&exe, "ancien").unwrap();
         exe
     }

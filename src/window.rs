@@ -22,7 +22,13 @@ pub type Settings = BTreeMap<String, String>;
 
 /// Même fichier et même format que les versions précédentes.
 fn settings_path() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("APPDATA")?).join("calcurust\\data\\app.ron"))
+    let appdata = PathBuf::from(std::env::var_os("APPDATA")?);
+    let dir = appdata.join("rustcalc");
+    if !dir.exists() {
+        // Réglages de l'époque où l'application s'appelait Calcurust.
+        let _ = std::fs::rename(appdata.join("calcurust"), &dir);
+    }
+    Some(dir.join("data\\app.ron"))
 }
 
 fn load_settings() -> Settings {
@@ -95,7 +101,7 @@ pub fn run() -> Result<(), winit::error::EventLoopError> {
 impl Host {
     fn create(&mut self, event_loop: &ActiveEventLoop) -> Result<(), winit::error::OsError> {
         let mut builder = ViewportBuilder::default()
-            .with_title("Calcurust")
+            .with_title("RustCalc")
             .with_inner_size([360.0, 600.0])
             .with_min_inner_size([320.0, 480.0])
             .with_drag_and_drop(false);

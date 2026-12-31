@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="docs/icon.png" width="112" alt="Icône de Calcurust">
+<img src="docs/icon.png" width="112" alt="Icône de RustCalc">
 
-# Calcurust
+# RustCalc
 
 **Une calculatrice native et rapide pour remplacer celle de Windows, écrite en Rust.**
 
-[![Build](https://github.com/mathisadv-cpu/calcurust/actions/workflows/build.yml/badge.svg)](https://github.com/mathisadv-cpu/calcurust/actions/workflows/build.yml)
+[![Build](https://github.com/mathisadv-cpu/rustcalc/actions/workflows/build.yml/badge.svg)](https://github.com/mathisadv-cpu/rustcalc/actions/workflows/build.yml)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-b43e18)](LICENSE)
 
-[Télécharger la dernière version](https://github.com/mathisadv-cpu/calcurust/releases/latest)
+[Télécharger la dernière version](https://github.com/mathisadv-cpu/rustcalc/releases/latest)
 
 <img src="docs/standard.png" width="24%" alt="Mode Standard"> <img src="docs/scientifique.png" width="24%" alt="Mode Scientifique"> <img src="docs/programmeur.png" width="24%" alt="Mode Programmeur"> <img src="docs/convertisseur.png" width="24%" alt="Convertisseur">
 
@@ -22,10 +22,10 @@
 | | Mémoire utilisée | |
 | --- | ---: | :--- |
 | Calculatrice de Windows 11 | **30,1 Mo** | `██████████████████████████████` |
-| **Calcurust 1.2.0** | **5,5 Mo** | `██████` |
+| **RustCalc** | **5,5 Mo** | `██████` |
 | **Gain** | **−24,6 Mo** | **−82 %** |
 
-<sub>Mesuré sur un PC sous Windows 11, application ouverte à sa taille par défaut, colonne « Mémoire » du Gestionnaire des tâches. Les valeurs varient selon le PC et la taille de la fenêtre : Calcurust monte à environ 18 Mo en 2560 × 1440. Pour comparer chez vous, ouvrez les deux applications et regardez cette même colonne.</sub>
+<sub>Mesuré sur un PC sous Windows 11, application ouverte à sa taille par défaut, colonne « Mémoire » du Gestionnaire des tâches. Les valeurs varient selon le PC et la taille de la fenêtre : RustCalc monte à environ 18 Mo en 2560 × 1440. Pour comparer chez vous, ouvrez les deux applications et regardez cette même colonne.</sub>
 
 ## Fonctionnalités
 
@@ -46,9 +46,9 @@
 
 ## Installation
 
-**Avec l'installateur (recommandé)** : téléchargez [`calcurust-setup.exe`](https://github.com/mathisadv-cpu/calcurust/releases/latest/download/calcurust-setup.exe) et suivez les étapes. Il ne demande pas de droits administrateur, ajoute Calcurust au menu Démarrer et peut lui associer la touche Calculatrice du clavier. La désinstallation se fait depuis les Paramètres de Windows, et la calculatrice de Windows n'est jamais supprimée.
+**Avec l'installateur (recommandé)** : téléchargez [`rustcalc-setup.exe`](https://github.com/mathisadv-cpu/rustcalc/releases/latest/download/rustcalc-setup.exe) et suivez les étapes. Il ne demande pas de droits administrateur, ajoute RustCalc au menu Démarrer et peut lui associer la touche Calculatrice du clavier. La désinstallation se fait depuis les Paramètres de Windows, et la calculatrice de Windows n'est jamais supprimée.
 
-**Version portable** : téléchargez [`calcurust.exe`](https://github.com/mathisadv-cpu/calcurust/releases/latest/download/calcurust.exe) et lancez-le. C'est un fichier unique, sans dépendance.
+**Version portable** : téléchargez [`rustcalc.exe`](https://github.com/mathisadv-cpu/rustcalc/releases/latest/download/rustcalc.exe) et lancez-le. C'est un fichier unique, sans dépendance.
 
 > Les fichiers ne sont pas signés : Windows SmartScreen peut afficher un avertissement au premier lancement.
 
@@ -68,7 +68,9 @@
 
 ## Mises à jour
 
-Au démarrage, Calcurust demande à GitHub s'il existe une version plus récente. Si oui, il la télécharge, vérifie son empreinte SHA-256, puis propose de redémarrer. C'est la seule connexion réseau de l'application, et aucune donnée personnelle n'est envoyée.
+Au démarrage, RustCalc demande à GitHub s'il existe une version plus récente. Si oui, il la télécharge, vérifie son empreinte SHA-256, puis propose de redémarrer. C'est la seule connexion réseau de l'application, et aucune donnée personnelle n'est envoyée.
+
+RustCalc s'appelait Calcurust jusqu'à la version 1.2.0. Les anciennes versions se mettent à jour toutes seules et gardent leurs réglages ; relancez l'installateur pour renommer aussi le raccourci du menu Démarrer.
 
 ## Compiler
 
@@ -79,10 +81,10 @@ cargo test
 cargo build --release
 ```
 
-L'exécutable est créé dans `target\release\calcurust.exe`. Pour l'installateur, il faut aussi [Inno Setup 6](https://jrsoftware.org/isinfo.php) :
+L'exécutable est créé dans `target\release\rustcalc.exe`. Pour l'installateur, il faut aussi [Inno Setup 6](https://jrsoftware.org/isinfo.php) :
 
 ```powershell
-ISCC /DAppVersion=1.1.0 installer\calcurust.iss
+ISCC /DAppVersion=1.3.0 installer\rustcalc.iss
 ```
 
 Pour publier une version : modifiez `version` dans `Cargo.toml`, relancez `cargo build` pour mettre à jour `Cargo.lock`, validez, puis poussez le tag correspondant (`v1.2.3`). GitHub Actions compile et publie l'exécutable et l'installateur.

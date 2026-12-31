@@ -33,7 +33,7 @@ jobs:
           iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
           [ -f "$iscc" ] || choco install innosetup -y --no-progress
           version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
-          MSYS_NO_PATHCONV=1 "$iscc" /Q "/DAppVersion=$version" 'installer\calcurust.iss'
+          MSYS_NO_PATHCONV=1 "$iscc" /Q "/DAppVersion=$version" 'installer\rustcalc.iss'
       # Un tag vX.Y.Z publie la version que les applications installées téléchargeront.
       - name: Publication
         if: startsWith(github.ref, 'refs/tags/v')
@@ -45,6 +45,8 @@ jobs:
             echo "Le tag $GITHUB_REF_NAME ne correspond pas à la version $version de Cargo.toml"
             exit 1
           fi
+          # Les versions 1.2.0 et antérieures (Calcurust) cherchent calcurust.exe pour se mettre à jour.
+          cp target/release/rustcalc.exe target/release/calcurust.exe
           gh release create "$GITHUB_REF_NAME" \
-            target/installer/calcurust-setup.exe target/release/calcurust.exe \
-            --title "Calcurust $version" --generate-notes
+            target/installer/rustcalc-setup.exe target/release/rustcalc.exe target/release/calcurust.exe \
+            --title "RustCalc $version" --generate-notes

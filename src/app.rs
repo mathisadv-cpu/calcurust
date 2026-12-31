@@ -538,14 +538,14 @@ impl App {
             let status = match state {
                 State::Idle => String::new(),
                 State::Checking => "Recherche en cours…".into(),
-                State::UpToDate => "Calcurust est à jour.".into(),
+                State::UpToDate => "RustCalc est à jour.".into(),
                 State::Downloading(v) => format!("Téléchargement de la version {v}…"),
                 State::Ready(v) => format!("Version {v} installée, redémarrez pour l'utiliser."),
                 State::Failed(e) => format!("Échec : {e}."),
             };
             ui.colored_label(p.dim, status);
             ui.horizontal(|ui| {
-                ui.colored_label(p.dim, concat!("Calcurust ", env!("CARGO_PKG_VERSION")));
+                ui.colored_label(p.dim, concat!("RustCalc ", env!("CARGO_PKG_VERSION")));
                 ui.hyperlink_to("GitHub", format!("https://github.com/{}", crate::update::REPO));
             });
         });
