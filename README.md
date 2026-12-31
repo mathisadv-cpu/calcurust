@@ -15,6 +15,18 @@
 
 </div>
 
+## Comparaison avec la calculatrice de Windows
+
+**24,6 Mo de mémoire en moins, soit 5,5 fois moins que la calculatrice de Windows 11.**
+
+| | Mémoire utilisée | |
+| --- | ---: | :--- |
+| Calculatrice de Windows 11 | **30,1 Mo** | `██████████████████████████████` |
+| **Calcurust 1.2.0** | **5,5 Mo** | `██████` |
+| **Gain** | **−24,6 Mo** | **−82 %** |
+
+<sub>Mesuré sur un PC sous Windows 11, application ouverte à sa taille par défaut, colonne « Mémoire » du Gestionnaire des tâches. Les valeurs varient selon le PC et la taille de la fenêtre : Calcurust monte à environ 18 Mo en 2560 × 1440. Pour comparer chez vous, ouvrez les deux applications et regardez cette même colonne.</sub>
+
 ## Fonctionnalités
 
 - **Standard** : opérations, pourcentages, « = » répété, comme la calculatrice de Windows.
@@ -25,7 +37,7 @@
 - **Calculs précis** : 256 bits en interne et jusqu'à 32 chiffres affichés, donc `0,3 − 0,1 − 0,2` donne exactement `0`.
 - **Historique et mémoire**, affichés à côté du clavier quand la fenêtre est large.
 - **Thèmes clair et sombre**, qui suivent Windows, et mode « toujours au premier plan ».
-- **Léger** : environ 5 Mo de mémoire à la taille par défaut, contre une trentaine pour la calculatrice de Windows 11 (colonne « Mémoire » du Gestionnaire des tâches, mesuré sur un PC).
+- **Léger** : environ 5 Mo de mémoire ([comparaison](#comparaison-avec-la-calculatrice-de-windows)).
 - **Mises à jour automatiques**, désactivables dans le menu.
 
 <div align="center">
